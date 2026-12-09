@@ -19,14 +19,14 @@ is retired.
 ## Implementation
 
 - `gal_render.render_xyz_axis(frames_dir, angle_deg, axis)` (added to
-  <compute-node> /tmp/gal_render.py): rotate the scene 360° about "x" or "y" on top
+  nnewl3 /tmp/gal_render.py): rotate the scene 360° about "x" or "y" on top
   of the Z spin; same camera basis and 3D bincount as `render_xyz`.
 - **Fixed global LogNorm**: probe `vmax = max(grid.max())` over angles
   (0, 30, 90, 150, 180), render all 120 frames with ONE
   `LogNorm(vmin=1, vmax=vmax)` — no brightness flicker. roty probed vmax
   7903. (The original Z-spin pair used per-frame normalization; brightness
   pulses there — accepted, but don't replicate for new axes.)
-- Driver scripts: <compute-node> `/tmp/gal_rot2.py` (rotx+flip; canonical pattern —
+- Driver scripts: nnewl3 `/tmp/gal_rot2.py` (rotx+flip; canonical pattern —
   vmax probe, inline ffmpeg encode, rename loop) and `/tmp/gal_ry.py`
   (roty, self-contained clone of that pattern).
 - Render cost: ~1.4 s/frame → 120 frames ≈ 3 min + ~40 s encode.

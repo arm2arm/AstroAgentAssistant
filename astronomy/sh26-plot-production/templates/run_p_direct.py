@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generic direct-plot runner for the full 402M catalog (<compute-node>).
+"""Generic direct-plot runner for the full 402M catalog (nnewl3).
 
 Bypasses the Dask CLI (which MemoryErrors on 402M via
 repartitiontofewer — see references/full-402m-direct-plotting.md).
@@ -7,17 +7,17 @@ Reads only the plot's pushed columns via pyarrow.dataset, applies the
 hard MISSING==False convergence filter, computes derived columns, and
 calls the registry's make() with a standard PlotContext.
 
-Usage (on <compute-node>):
-    /lustre/<user>/SOFTWARE/conda/sh25/bin/python run_p_direct.py 1
+Usage (on nnewl3):
+    /lustre/arm2arm/SOFTWARE/conda/sh25/bin/python run_p_direct.py 1
 
 Adapt DATA/OUTDIR/SRC if the catalog or repo path changes.
 """
 import sys, time, importlib
 from pathlib import Path
 
-SRC = "/lustre/<user>/hermes/SH26/src"
-DATA = "/lustre/<user>/ipython/SH2025/reana/final/combined/sh26_final_joined_v190826"
-OUTDIR = "/lustre/<user>/hermes/sh26_full/figures"
+SRC = "/lustre/arm2arm/hermes/SH26/src"
+DATA = "/lustre/arm2arm/ipython/SH2025/reana/final/combined/sh26_final_joined_v190826"
+OUTDIR = "/lustre/arm2arm/hermes/sh26_full/figures"
 sys.path.insert(0, SRC)
 
 PID = int(sys.argv[1]) if len(sys.argv) > 1 else 1

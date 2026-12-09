@@ -1,6 +1,6 @@
 # "Is the job finished?" — output verification pitfalls (2026-08-20)
 
-Session context: user asked whether the <compute-node> SH26 join run had finished and
+Session context: user asked whether the nnewl3 SH26 join run had finished and
 where its outputs were. The run was alive (kernel + ~15 python workers, ~8.5h
 elapsed), but **no new output had been written** — everything on disk under
 `final/combined/` dated from a May 25 run. Companion to
@@ -14,7 +14,7 @@ elapsed), but **no new output had been written** — everything on disk under
   nothing in ~30 h.
 - Procedure: `stat -c "%y %n"` on the output part files AND the temp dirs;
   compare against the run start (kernel PID `etime`). Then sweep:
-  `find /lustre/<user> /tmp -xdev -newermt "<run start>" -size +1M` — zero
+  `find /lustre/arm2arm /tmp -xdev -newermt "<run start>" -size +1M` — zero
   hits means no new data landed, no matter how busy the workers look.
 - A low node load (0.89 on a 96-core node) with workers at ~10% CPU is
   consistent with an early/mid stage (read+shuffle) OR a stall — process
@@ -45,8 +45,8 @@ elapsed), but **no new output had been written** — everything on disk under
   listener ports for `/api/info` hung past 90–120 s with no hit. Do not
   build monitoring on blind port scanning.
 - `Client("tcp://141.33.4.144:8786")` in the ORIGINAL notebook's cell 0 is
-  dead (connection-refused from both Newton and <compute-node>) — that scheduler is
-  gone; the live cluster is local to the kernel on <compute-node>. If a user runs the
+  dead (connection-refused from both Newton and nnewl3) — that scheduler is
+  gone; the live cluster is local to the kernel on nnewl3. If a user runs the
   ORIGINAL notebook (not the papermill wrapper), its dashboard is
   unreachable/unknown and verification must fall back to mtime + process
   liveness (and asking the user to look at the notebook UI).
@@ -57,5 +57,5 @@ elapsed), but **no new output had been written** — everything on disk under
   broke on quote mangling (multiple attempts). Pattern that worked every time:
   `write_file` locally → `scp` to jump → `scp` to node → `python3 script.py`.
 - Filter the constant noise on Newton (`module: command not found` from
-  .bashrc, ECDSA known-hosts warnings on <compute-node> hop) with
+  .bashrc, ECDSA known-hosts warnings on nnewl3 hop) with
   `grep -vE "module: command not found|ECDSA|Offending|Matching"`.

@@ -5,31 +5,31 @@ campaign and the served-table work. Umbrella context: SKILL.md sections
 "Served-table mode" and "Critical pitfalls"; runbook:
 `references/served-table-gate2.md`.
 
-## Newton ↔ <compute-node> file sync (gotcha that cost time)
+## Newton ↔ nnewl3 file sync (gotcha that cost time)
 
-- **Newton's `/lustre` ≠ <compute-node>'s `/lustre`** (different mount views):
-  `cp` from Newton into `/lustre/<user>/hermes/SH26/` does NOT land in what
-  <compute-node> reads. Correct sync = local → Newton `/tmp` → **direct scp
-  Newton→<compute-node>** (final hop), then **md5-verify ON <compute-node>**.
+- **Newton's `/lustre` ≠ nnewl3's `/lustre`** (different mount views):
+  `cp` from Newton into `/lustre/arm2arm/hermes/SH26/` does NOT land in what
+  nnewl3 reads. Correct sync = local → Newton `/tmp` → **direct scp
+  Newton→nnewl3** (final hop), then **md5-verify ON nnewl3**.
 - scp can fail transiently inside a batch loop (rc 0 but file missing) —
   re-run single-file and check rc.
 
 ## Background jobs over double-hop ssh
 
-- `ssh newton 'ssh <compute-node> nohup cmd &'` **hangs the outer ssh on channel
+- `ssh newton 'ssh nnewl3 nohup cmd &'` **hangs the outer ssh on channel
   teardown** even though the job DID start (the shell stays a session
   leader of the bg process). Do not diagnose the hang as a failure — check
   `pgrep` + the log first.
 - Clean pattern: write a launcher script locally
   (`/tmp/launchNN.sh`: `cd repo && nohup timeout -k 60 <budget> python
   /tmp/run_p_direct.py <id> > /tmp/cheap_pNN.log 2>&1 & echo PID=$!`),
-  scp local→Newton→<compute-node>, `chmod +x`, execute — returns immediately with
+  scp local→Newton→nnewl3, `chmod +x`, execute — returns immediately with
   the job PID.
 
 ## Plot failures in the 77-plot campaign
 
 - **P73** (`umap_all_binned`): `ModuleNotFoundError: hdbscan` in the sh25
-  conda env. Fix: `/lustre/<user>/SOFTWARE/conda/sh25/bin/python -m pip
+  conda env. Fix: `/lustre/arm2arm/SOFTWARE/conda/sh25/bin/python -m pip
   install -q hdbscan`. P74–P89 don't need it. `import hdbscan` has no
   `__version__` attribute — verify import only, not version.
 - **P81** (`disk_multi_candle`): stalled >30 min inside `fig.savefig`
@@ -66,4 +66,4 @@ node)
 
 Served P01 vs parquet path: sidecar `n_points` 160,975 == 160,975; PNG
 723,000 B **byte-identical**. publish → plot → unpublish → cluster close
-all clean. Gate 2 (<compute-node>) PASS criterion: P01 `n_points == 322,771,318`.
+all clean. Gate 2 (nnewl3) PASS criterion: P01 `n_points == 322,771,318`.

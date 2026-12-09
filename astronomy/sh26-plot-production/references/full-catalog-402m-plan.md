@@ -6,13 +6,13 @@ live status (dataset prep happens in a separate session).
 
 ## Data facts (verified 2026-08-18)
 
-- Full catalog: Newton `/lustre/<user>/ipython/SH2025/reana/final/combined/sh26_final_joined/`
+- Full catalog: Newton `/lustre/arm2arm/ipython/SH2025/reana/final/combined/sh26_final_joined/`
   - 4,094 parts, 210 GB, **402,121,784 rows**, 129 columns
   - Schema = 50M schema + `source_id` (+ g/r/i/z/y_mean_mag_error_SH extras)
   - **No pmra/pmdec** (same as 50M base)
 - Expected converged (MISSING==False): ~327M (50M rate: 9.28M/50M =
   18.6% MISSING → 40.7M converged; extrapolate the rate).
-- Reserved node: `<compute-node>.nnew` from Newton (141.33.4.144) — hmemt
+- Reserved node: `nnewl3.nnew` from Newton (141.33.4.144) — hmemt
   class, 96 cores (4×24), 770 GB RAM. Exclusive reservation for this
   work (no preemption concern). Access model (direct SSH login vs
   sbatch-only) unverified — first probe task; determines watchdog design.
@@ -49,11 +49,11 @@ Per-plot column map: regenerate anytime by importlib-sweep over
 
 ## Architecture
 
-1. Served Dask table on <compute-node>:
+1. Served Dask table on nnewl3:
    - LocalCluster ~24 workers × 4 threads × ~24 GB
    - read parquet once (column-pruned) → MISSING==False → derived in
      map_partitions → persist() (~60–70 GB float64, ~35 GB float32)
-   - compact converged+derived parquet → /lustre/<user>/hermes/sh26_full/
+   - compact converged+derived parquet → /lustre/arm2arm/hermes/sh26_full/
      (crash rebuild takes minutes; also usable without the live server)
    - watchdog restart script; server_info.json (address, n_rows,
      git hash, build time, column list)
@@ -72,18 +72,18 @@ Per-plot column map: regenerate anytime by importlib-sweep over
 
 ## Steps (each with a gate)
 
-0. Probe <compute-node> (read-only): nproc/free/python/dask versions, /lustre
+0. Probe nnewl3 (read-only): nproc/free/python/dask versions, /lustre
    read speed, login vs sbatch model, converged count on 402M.
 1. Repo changes (local), gated on 50M: SPEC.cost + --include-expensive;
    bincount fast path in _helpers.hexbin2d + mollweide/R–Z helpers;
    --data full-path support; config/dask_full.yaml.
    GATE: P01/P40/P65 on 50M — bincount vs direct: per-bin sum identity,
    peak positions unchanged, sidecar n_points equal.
-2. Served-table build (dataset-prep session, <compute-node>): serve.py + persist
+2. Served-table build (dataset-prep session, nnewl3): serve.py + persist
    + compact parquet + watchdog + server_info.json.
    GATE: table.count() + 2-column pull end-to-end.
-3. Cheap campaign on <compute-node> (Agg backend): figures + JSON sidecars →
-   /lustre/<user>/hermes/sh26_full/figures/.
+3. Cheap campaign on nnewl3 (Agg backend): figures + JSON sidecars →
+   /lustre/arm2arm/hermes/sh26_full/figures/.
    GATE: programmatic QA (sidecar n_points vs probe count,
    non-white fraction > 0.05 per figure).
 4. Fetch + sh26_all_full.pdf rebuild, commit.
@@ -93,5 +93,5 @@ Per-plot column map: regenerate anytime by importlib-sweep over
 ## Open questions (ask user before step 5)
 
 1. Where is a 402M-scale PM parquet? (unblocks P82/P90–P93)
-2. <compute-node> access model (direct SSH vs sbatch) → watchdog design.
+2. nnewl3 access model (direct SSH vs sbatch) → watchdog design.
 3. Confirm: full-run numbers ARE the paper's claim (≈300M sources).

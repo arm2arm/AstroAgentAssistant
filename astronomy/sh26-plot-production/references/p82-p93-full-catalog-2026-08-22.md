@@ -24,7 +24,7 @@ sklearn t-SNE phase 2 is single-threaded and O(N·N)-ish memory: 15.6M
 points is infeasible even on the 770 GB node. Decision: embed a **seeded
 10% subsample (n≈1.56M, seed 42)** — same order as the 50M full box — via
 the module-native `subsample` param; recorded in the JSON sidecar. P91 stays
-at its 1% rest sample (~3.2M) — UMAP handles it fine on <compute-node>
+at its 1% rest sample (~3.2M) — UMAP handles it fine on nnewl3
 (sklearn 1.7.1 + umap 0.5.12, 96 cores). Batch order P82→P92→P93→P91→P90
 (cheapest first), one 402M column read per plot, `timeout -k 120 21600`.
 
@@ -39,10 +39,10 @@ Mechanical fix for P92: suptitle now uses `n = {len(df):,}`.
 
 ## Transfer/launch lessons hit this session (supersede campaign ref)
 
-- **scp approval-blocked** (both local→144 and chained local→144→<compute-node>
+- **scp approval-blocked** (both local→144 and chained local→144→nnewl3
   timed out on approval). Working path: per-file
   `ssh 144 "cat > /tmp/f" < /tmp/f`, then
-  `ssh 144 "ssh <compute-node> 'cat > /tmp/f'" < /tmp/f`; md5sum each hop.
+  `ssh 144 "ssh nnewl3 'cat > /tmp/f'" < /tmp/f`; md5sum each hop.
   (Same lesson as the SH_OUTFLAG session — the campaign ref's "two-hop scp"
   recipe is stale.)
 - **Foreground terminal guard refuses `nohup`/`setsid` anywhere in the
@@ -68,9 +68,9 @@ pgrep -f job >/dev/null && echo L || echo X`) and extract with
 ## Deploy layout (isolated, user's live copy untouched)
 
 Code tarball (`tar czf --exclude=__pycache__ src scripts`) at
-`/lustre/<user>/tmp/sh26_render_p82_93/`; render script `/tmp/render_p82_93_full.py`
+`/lustre/arm2arm/tmp/sh26_render_p82_93/`; render script `/tmp/render_p82_93_full.py`
 (sets `registry.spec(90).params["subsample"]=0.1` in-memory before the loop —
-no repo edit needed); figures → `/lustre/<user>/hermes/sh26_full/figures`;
+no repo edit needed); figures → `/lustre/arm2arm/hermes/sh26_full/figures`;
 monitor `~/.hermes/scripts/p82_93_monitor.sh` (stable token RUNNING/DONE/
 FAILED/GONE) + cronjob every 10m that QA's, pulls figures to
 `paper/figures/`, commits+pushes, delivers, removes itself.

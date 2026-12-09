@@ -87,7 +87,7 @@ Total: **175** custom skills across **16** categories, plus **14** superseded sk
 | `astronomy/rave-dr6-starhorse-access/` | Query RAVE DR6 via TAP and crossmatch with SHboost24 distances for nearby star analysis. |
 | `astronomy/rave-dr6/` | Query the RAVE DR6 catalog at https://www.rave-survey.org/tap/ using pyvo (TAPService.run_sync). Access stellar parameters, Gaia cross-matches, distances, and Galactic coordinates (l, b). Includes galactic a... |
 | `astronomy/scientific-sky-map/` | Generate all-sky and sky-region maps with custom physics models, celestial coordinate transformations, and projection rendering. Covers Mollweide, Aitoff, orthographic, hammer, and equirectangular projection... |
-| `astronomy/sh26-plot-production/` | Use when producing SH26 paper figures and 50M Dask runs. |
+| `astronomy/sh26-plot-production/` | Use for SH26 paper figures and full-catalogue analyses. |
 | `astronomy/starhorse-access/` | Access StarHorse data products including SHboost-2024 and the SH21 EDR3 catalog via gaia.aip.de TAP. |
 | `astronomy/stellar-catalog-comparison/` | Use when comparing matched stellar-catalog parameters. |
 | `astronomy/tap-pyvo-adql-access/` | Use when querying astronomy TAP services with ADQL through pyvo or curl, including service probes, metadata discovery, TOP-based queries, VOTable/FITS conversion, pandas/Parquet caching, and robust network f... |

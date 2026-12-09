@@ -1,7 +1,7 @@
 # SH26 Figure Catalog + Data Reference
 
 Read this before adding or modifying SH26 figures. Figure IDs are stable —
-never reuse a retired ID. As of 2026-08-18 the suite is **P01–P94**.
+never reuse a retired ID. This is a historical catalogue, not current numerical evidence. Resolve IDs and masks from the current registry/source and pinned release receipts. In particular, historical text below equating SHBOOST=False with nonconvergence is obsolete: it means no SHBoost input usage within the selected release. P66's so-called XP cut is a Teff/logg selection, not measured XP availability. As of 2026-08-18 the suite was **P01–P94**.
 
 ## Helper modules (src/sh26/plots/)
 
@@ -35,7 +35,7 @@ never reuse a retired ID. As of 2026-08-18 the suite is **P01–P94**.
 - P51–P53: Δd difference stats vs W25/SH21/BJ21 (hist + binned mean vs G)
 - P54–P60: σ vs G for teff, logg, met, mass, dist, A_V, age
 - P61–P62: median σ(dist), σ(T_eff) vs sky (Mollweide)
-- P63–P64: non-converged (SHBOOST=False) CMD + G; T_eff–log g joint
+- P63–P64: SHBoost-usage CMD and T_eff–log g joint; ALL/TRUE/FALSE within successful release, not nonconvergence.
 - P65–P70: XYZ per class (converged, XP, RC, metal-poor, SMR, OB)
 - P71: 10° GC box (|l|,|b|<5°): Δd + ΔA_V vs SH21
 - P72: Galactic bar dashboard (v2, 2026-08-16) — bar is an IN-PLANE
@@ -174,22 +174,48 @@ All on converged 50M (n_points 40,719,146 except noted); helpers in
   45-75 kpc: 1,313), dereddened member CMDs, member T_eff-[M/H].
   `derived=[]` — mg0/bprp0 computed inside make() on in-box rows only.
   NOTE: foreground disk dominates both sightlines (~99% <10 kpc); SMC
-  member sample modest. **LMC l~280 b~-33, SMC l~306 b~-10** — verify
-  with astropy before any MC work (first draft wrongly used l~70-95,
-  the wrong side of the sky). Rendered via user-systemd oneshot +
+  member sample modest. **WARNING: the historical SMC box above is wrong.**
+  The preserved McConnachie target table places SMC at l=302.7969586,
+  b=-44.2992983 degrees, outside b[-18,-2]; do not approve that box as SMC.
+  Also audit P94's BPRP0 call: the function signature is (BP, RP, AV, Teff),
+  but the historical module passes (BP, AV, RP, Teff), corrupting its CMD.
+  Correct both with explicit region/formula revision and new full-cohort QA;
+  distance-band candidates are not confirmed members and dist50 is heliocentric.
+  LMC l~280,b~-33 is consistent with the preserved reference. Rendered via user-systemd oneshot +
   `scripts/run_p94_direct.py` (Dask stalled under host RAM pressure).
+
+- P127: P101 layout (2-panel Cartesian density + median [M/H] maps, 50 kpc
+  box, 500×500 px, min_count=4, σ<0.3 dex) restricted to SHBOOST=True —
+  50M: 23,577,671 density / 23,400,685 valid-metallicity (99.3%), 13,743
+  metallicity pixels.
+- P128: same layout restricted to SHBOOST=False (SH21-prior stars) — 50M:
+  17,141,475 density / 12,261,303 valid-metallicity (71.5% — SH21-prior
+  stars have far lower metallicity coverage), 13,339 metallicity pixels.
+  UNMASKED per user decision 2026-09-01 (faithful variant; AV-prior
+  defect caveated in sidecar — fake metal-rich tail expected in the
+  metallicity panel, see P124–P126).
+- P129: P101 layout using ONLY the SH21 (StarHorse, Anders+2022) solution
+  (2026-09-01) — positions from `dist50_sh21` via NEW derived
+  `XGal_sh21`/`YGal_sh21` (added to `columns.py` DERIVED_DEPS +
+  `lazy_catalog._derive`; same rotation as XGal/YGal with `dist50_sh21`),
+  metallicity from `met50_sh21`, σ = 0.5*(met84_sh21−met16_sh21); NO SH26
+  quantities in the figure. SH21 coverage on 50M converged: 96.2%
+  (39,182,415 / 40,719,146 finite; drop-out = `nummodels_sh21==0`, removed
+  by the finite-position mask). Render: 39.18M density / 28,794,919 valid
+  met, 22,139 metallicity pixels (densest of the family — SH21 distances
+  concentrate in the disk).
 
 ## Class cuts (derived from SH26 posteriors)
 
 | Class | Cut | Where |
 |---|---|---|
 | converged | `nummodels > 0` | P34, P65 |
-| non-converged | `SHBOOST == False` | P35, P63–P64 |
+| without SHBoost input (not nonconverged) | `SHBOOST == False` | P35; branch panels P63–P64 |
 | Red Clump | 4500<Teff<6200 & 2<logg<3.5 | P36, P67 |
 | metal-poor | met50 < −1 | P37, P68 |
 | super-metal-rich | met50 > +0.5 | P38, P69 |
 | OB | Teff > 10000 K | P39, P70 |
-| XP | logg ∈ [1.5,3.0] & Teff < 5500 K | P66 |
+| cool low-gravity selection (legacy XP misnomer) | logg ∈ [1.5,3.0] & Teff < 5500 K | P66; not measured XP availability |
 
 ## 50M row counts (n_points, reference for QA)
 
@@ -206,10 +232,32 @@ Comparators: 40.7M rows have finite (l,b,dist50) + ref.
 
 ## Data gotchas (column level)
 
+For P25/P94/P104 full-cohort audits, follow [photometry-geometry-qa](photometry-geometry-qa.md): actual loader formulas, explicit footprint revisions, native cell-membership verification and exact medians.
+
+- Trace derived photometry through the actual loader before a full scan. `_derive` computes `gj0=(G-AG)-(J-0.789*AV)` using native float32 J/AV arithmetic, not `photutils.GJ0`'s temperature-dependent AJ polynomial. Compare with `_derive(...,['gj0'])` on real rows and reconcile original producer counts. Preserve mismatched-formula probes as unapproved provenance; never silently change the extinction law.
+
+- **SHBOOST is a per-row attribute, not a separate run** (verified 2026-09-02
+  in `scripts/build_catalog.py` `stage_base`): the A×C sources (SHBoost
+  -enhanced) get `SHBOOST=True`, B×D get `SHBOOST=False`, concatenated into the
+  single 402M catalog — the False sub-population is already inside every
+  vintage (v19/v22/v25/v28), no re-run needed. Full-catalog split (P84
+  sidecar, v220826): converged 327,477,457 = True 189,618,190 / False
+  137,859,267. Config semantics in `config/storage.yaml`
+  (`analysis.quality_cuts.shboost_only`): `true` → mask `SHBOOST==True`;
+  **`false` OR `null` → include ALL (no filter)** — there is NO
+  False-only option in the config; for the False sub-population mask manually
+  (`b = df["SHBOOST"].fillna(False).to_numpy(); df[~b]`). Plot-layer pattern:
+  each plot masks `fin & b` / `fin & ~b` and renders ALL/True/False panels
+  with per-panel counts (P63, P84, P104).
 - `l` ∈ [0,360) → `wrap_l()` before binning/Mollweide.
 - Photometry (Gaia PSF/SM G..Y, 2MASS JHK, WISE W1/2): `-1e4` = no phot (sentinel).
 - `xgbdist_{teff,logg,met,av}_mean`: `-9999` = no SHBoost match; `_std` can be 6.4e10.
 - `r_*_bj21`: parsecs (÷1000 → kpc). `dist50`, `dist*_weiler_w25`, `*_sh21`: kpc.
+- `*_sh21` solution columns (dist/teff/logg/met/mass/av q16/50/84, mg0_sh21,
+  bprp0_sh21, nummodels_sh21) are JOINTLY finite on 96.2% of converged 50M
+  (39,182,415 / 40,719,146); the 3.8% drop-out is `nummodels_sh21==0`
+  (verified 2026-09-01). No per-column NaN pattern to worry about —
+  one `np.isfinite(dist50_sh21)` mask covers it.
 - 50M: 9.28M `MISSING` (no SH26 posterior), 23.2M `SHBOOST==False`.
 - G magnitude: `phot_g_mean_mag_march2021` (6–18.5).
 - pmra/pmdec: base 50M schema does NOT carry them; use

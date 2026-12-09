@@ -1,6 +1,6 @@
 # P107 v2 — "thin" full underlay + PDF delivery (2026-08-25)
 
-Companion to `p107-<compute-node>-ops-2026-08-25.md` (P107 v1 + <compute-node> ops).
+Companion to `p107-nnewl3-ops-2026-08-25.md` (P107 v1 + nnewl3 ops).
 
 User request "put thin in full plots pdf" = make the full-distribution
 hexbin underlay in the 4 dual-hexbin panels (XY, XZ, CMD, Kiel) THINNER
@@ -48,7 +48,7 @@ local-vs-remote. CAVEAT: a `< file` redirect written INSIDE the inner
 command is evaluated on the INNER host — staged-file redirects there
 silently 404 (hit both forms this session).
 
-## Run numbers (v2, <compute-node> pyarrow-direct, tmux)
+## Run numbers (v2, nnewl3 pyarrow-direct, tmux)
 
 read 402,121,784 rows 98 s → converged 327,477,457 → make() 356.4 s →
 total 625.7 s. PDF 1.37 MB (collections rasterized → fast in Acrobat).

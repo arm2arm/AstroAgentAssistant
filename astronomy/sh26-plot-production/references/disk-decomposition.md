@@ -1,4 +1,62 @@
-# Disk thin/thick decomposition (Wave 1) — status, method, pitfalls
+# Disk thin/thick decomposition — status, method, pitfalls
+
+## v2 (2026-10-09, v091026) — SUPERSEDES the P76 method below
+- Old P76 on v091026 is unphysical (h_thin 0.13-0.15 kpc, f=0 in annuli, placeholders at R<6):
+  selection-uncorrected profile dominated by nearby dwarfs. Keep only as before/after.
+- Gold selection `src/sh26/selection.py` (tested): t0 converged -> t1 nummodels>=30 & AV95>0 ->
+  t2 SH_OUTFLAG d3=d4=0 & sigma_d/d<0.2 -> t3 ruwe<1.4; gold_age = t3 & subgiant/RGB/RC &
+  sigma(log t)<0.25. Counts: 347.4M/343.6M/240.2M/229.6M/35.1M.
+- **Only gold_age ages are usable**: open-cluster age bias t0 +0.56+-0.39 dex -> gold_age
+  +0.09+-0.13 (216 clusters; young <1 Gyr +0.70 -> +0.11). Never age-cut dwarfs.
+- t2/t3 do NOT tighten wide-binary distances (3.7% -> 3.9%) — digit-4 cut may remove precise
+  nearby stars; open item.
+- Working table: `scripts/build_disk_working_table.py` -> /lustre/arm2arm/tmp/hermes/sh26_disk_v091026
+  (74 GB, 162 s with 32 procs) + CompletenessGrid npz (HEALPix16 x G x BP-RP, f=N_tier/N_all).
+- Fitter `src/sh26/disk_v2.py`: SH26 height errors are MULTIPLICATIVE (z=d sin b): additive
+  Gaussian deconvolution with sigma_z∝|z| drives h_thin->0 (verified). Use lognormal error via
+  Gauss-Hermite, bin stars in (|z|, sigma_frac) for speed, EXACT window truncation with errors
+  (error-free normalisation biased h_T +10%), multistart NM with restarts (5-D NM stalls).
+- Test pitfall: never reuse the mock's RNG seed for the selection draw — it replays the
+  thin/thick membership uniforms and deletes the thick disk (looked like a weighting bug).
+- 2-exp fit of the total profile must use GIANTS (dwarfs visible only to ~3 kpc); even then it is
+  degenerate outside R=5-8 kpc (h_T -> 10 kpc bound) — flag, don't report.
+- Results: young (<3 Gyr) giants h_z 0.19-0.29 kpc V-shaped (min R~7.5); old >9 Gyr ~1.3-1.5 kpc
+  (> literature 0.8-1.0; [M/H]>-1 cut barely changes it — unexplained). P137: h_z rises with age
+  at fixed [M/H]; metal-rich flare (+0.05..+0.12 /kpc), [M/H]<-0.5 anti-flare. P138: SH26 ages
+  plateau at 10-11 Gyr above |Z|~0.9 (grid ceiling) -> fit gradients at |Z|<1 only.
+  P139 warp panels are selection-dominated (old stars -100..-700 pc) — exploratory only.
+- Plots P135-P139 render via `scripts/run_disk_plot.py <id>` from /lustre/arm2arm/tmp/sh26_disk
+  (deploy with `scripts/deploy_disk.sh`); outputs /lustre/arm2arm/hermes/sh26_full/disk_v2_out.
+
+## N/S asymmetry + warp (P139 v2) — selection lessons (all verified on mocks)
+- NEVER use a median Z after a symmetric volume cut as warp height: removing a slab symmetric about
+  Z=0 biases the centroid of an off-centre (warped) layer (mock: truth 0.136, median 0.389 kpc).
+- Sightline AV masks (median observed AV per HEALPix x distance) are NOT exactly N/S symmetric:
+  partially obscured cells look transparent because hidden stars are absent (mock ratio 0.92).
+  Use them only as a diagnostic to pick b_min (real sky: both-transparent ≥50% only at |b|≥8-10°
+  for d>2 kpc, ~75% at 14-16°).
+- Estimator: symmetric |b|>=b_min cut + joint asymmetric-Laplace ML (z0, hN, hS) with per-star
+  truncation |Z|>=d sin b_min (`disk_v2.fit_asym_laplace_truncated`). Separate per-hemisphere
+  window fits run to the h bound for distant old tracers -> fake ratio 1.00.
+- Thin+thick shape mismatch biases z0 by ~+22 pc -> quote ±25 pc systematic floor.
+- Results (v091026 gold_age, b10 & b15 agree to R~11): young (<6 Gyr) mid-plane rises ~-80 pc
+  (R=6.5) -> +100..+180 pc (R=10.5-11.5) in |phi|<30; 6-9 Gyr +30..+65 pc; 9-14 Gyr noise.
+  hN/hS ~1 inside 10 kpc for all ages; young stars hN/hS 0.56-0.87 at R>=10.5 (b15 weaker,
+  0.77-0.91): southern young disk thicker (cf. Uppal+24 southern flare). Old ~1.
+  Per-phi slopes at fixed R are noise-dominated (consistent with 0) with |phi|<30 coverage.
+
+## Age-|Z| coupling (P140 diagnostic, 2026-10-09) — CHECK BEFORE ANY AGE-SELECTED DISK RESULT
+- R=7-8 kpc, [M/H]<-0.4 t3 giants: SH26 median age 6.4 Gyr at |Z|<0.15 -> 10.0-10.1 Gyr above
+  0.8 kpc, with SMALLER sigma(log t) (0.17 -> 0.07) at similar G. Pile-up at 10.0-10.1 suggests the
+  StarHorse spatial (thick-disk) age prior sets ages at high |Z|. An age>8 cut then selects by
+  height: old/metal-poor gold profile peaks at |Z|~0.8 kpc, single-exp h = 1.4-5 kpc (meaningless).
+  Explains P136 'old h 1.3-1.5 kpc'. P137/P138 age trends and P139 age splits are partly prior-
+  driven until tested (e.g. ages vs APOGEE/asteroseismic, or prior-free age proxy).
+- P140 = P76 lower row before/after (all converged vs gold_age). Gold young h(R7-8)=0.20 kpc
+  [0.19,0.21] vs P76 0.14; gold [M/H] R-Z map shows thin metal-rich layer + flaring outward,
+  no dwarf-dominated R=6-10 blob.
+
+# (historical) Wave 1 notes
 
 Session: 2026-08-16. User asked for thin/thick disk structure analysis;
 workflow: research → written plan → explicit "go" → implement wave by wave,

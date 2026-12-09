@@ -2,7 +2,7 @@
 
 Deliverables: `/tmp/sh26_galaxy_faceon_360.mp4` + `/tmp/sh26_galaxy_xyz_360.mp4`
 (4 s seamless loops, 1280×1280, 120 frames @ 30 fps, inferno on black,
-star count in every title). Source scripts: <compute-node> `/tmp/gal_sample.py`,
+star count in every title). Source scripts: nnewl3 `/tmp/gal_sample.py`,
 `/tmp/gal_render.py`, `/tmp/gal_encode.sh`; data `/tmp/sh26_xyz_10m.npz`
 (10M uniform subsample seed 42 of the 327,477,457 converged stars).
 
@@ -18,7 +18,7 @@ star count in every title). Source scripts: <compute-node> `/tmp/gal_sample.py`,
   bincount 512³ then `.sum(axis=1)` over the LOS axis (grid layout is
   `[iv, il, iu]` from `iv*(nb*nb) + il*nb + iu`). Color = LOS-integrated
   number density.
-- 1.4 s/frame at 1280² → full 2×120-frame render ≈ 5 min on <compute-node>.
+- 1.4 s/frame at 1280² → full 2×120-frame render ≈ 5 min on nnewl3.
 
 ## Pitfalls hit (in order)
 

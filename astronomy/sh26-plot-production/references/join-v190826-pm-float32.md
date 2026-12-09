@@ -1,7 +1,7 @@
 # Join re-run v190826: PM columns + float32 storage — 2026-08-19
 
 Supersedes the output-name / overwrite notes in
-`join-on-<compute-node>-papermill.md` (read that first for the full setup: two-root
+`join-on-nnewl3-papermill.md` (read that first for the full setup: two-root
 paths, local cluster, run commands, the .ipynb-via-patch pitfall).
 
 State of `notebooks/sh2026_join_papermill.ipynb` at commit `30b8d3c`:

@@ -2,7 +2,7 @@
 
 Collaborator (Friedrich) request for the new DR3 StarHorse flagging. Status:
 **plan presented, awaiting user go-ahead.** Verified facts below were measured
-on <compute-node> against `sh26_final_joined_v190826` (do not re-probe).
+on nnewl3 against `sh26_final_joined_v190826` (do not re-probe).
 
 ## Verified facts (measured, not assumed)
 
@@ -50,7 +50,7 @@ on <compute-node> against `sh26_final_joined_v190826` (do not re-probe).
 3. P67 re-cut to canonical RC, re-run (expect ~15–20M vs 30.9M old).
 4. **Kinematics (vphi, vz, Lz, axisymmetric potential; Queiroz+2023/Nepal+2025
    code) BLOCKED**: PM join is in (0 nulls verified) so data is ready, but the
-   SH21 repo (gitlab.aip.de:<user>/SH21) is not cloneable from the agent
+   SH21 repo (gitlab.aip.de:akhalatyan/SH21) is not cloneable from the agent
    host (permission denied). Needs user: repo access or the file.
 
 ## Open assumptions presented to user (defaults chosen)

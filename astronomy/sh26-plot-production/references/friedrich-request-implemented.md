@@ -40,7 +40,7 @@ delivered. Commits: `6050d97` (flags + P67 fix + P95–P99), `e519909` (RC doc).
   → `IndexError: too many indices`. Build per-position arrays:
   `digits = [np.array([s[i] for s in flags], dtype=object) for i in range(4)]`.
 - **gaiaunlimited** first call downloads 133 MB `dict_SL_ruwe.pkl` (cached in
-  `~/.gaiaunlimited`) — on BOTH host and <compute-node> sh25 env. P98/P99 need it
+  `~/.gaiaunlimited`) — on BOTH host and nnewl3 sh25 env. P98/P99 need it
   installed locally for the 200k smoke test.
 - P99 suptitle carries the overall digit rates; keep the 4-panel manual
   `fig.add_axes` layout (not subplots) so each Mollweide keeps its own
@@ -50,5 +50,5 @@ delivered. Commits: `6050d97` (flags + P67 fix + P95–P99), `e519909` (RC doc).
 
 - **Kinematics (vphi, vz, Lz, axisymmetric potential; Queiroz+2023 /
   Nepal+2025 code)**: PM join is in (0 nulls verified) so data is ready, but
-  the SH21 repo (`gitlab.aip.de:<user>/SH21`) is NOT cloneable from the
+  the SH21 repo (`gitlab.aip.de:akhalatyan/SH21`) is NOT cloneable from the
   agent host (permission denied). Needs user: repo access or the code file.

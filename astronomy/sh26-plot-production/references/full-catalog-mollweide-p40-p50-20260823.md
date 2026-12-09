@@ -4,7 +4,7 @@ Validated workflow for rerendering P40–P50 on the 402M-row SH26 catalog.
 
 ## Production path
 
-Use the PyArrow-direct runner, not the Dask CLI. The direct runner resolves the registry columns, reads only those columns from `sh26_final_joined_v220826`, applies `MISSING == False`, calls `_derive` when needed, and invokes the registered plot function. Deploy source to an isolated workspace such as `/lustre/<user>/tmp/p40_50_full`; never overwrite the live `/lustre/<user>/hermes/SH26` source. Write outputs to an isolated result directory and verify each result before retrieval.
+Use the PyArrow-direct runner, not the Dask CLI. The direct runner resolves the registry columns, reads only those columns from `sh26_final_joined_v220826`, applies `MISSING == False`, calls `_derive` when needed, and invokes the registered plot function. Deploy source to an isolated workspace such as `/lustre/arm2arm/tmp/p40_50_full`; never overwrite the live `/lustre/arm2arm/hermes/SH26` source. Write outputs to an isolated result directory and verify each result before retrieval.
 
 P40–P50 can run concurrently on the high-memory node. Expected convergence anchor: `327,477,457` rows. Require 11 JSON, 11 PNG, and 11 PDF artifacts; each sidecar should contain `loader: pyarrow-direct`. If a nested stdin/base64 transfer creates a zero-byte launcher, transfer through the intermediate Newton host with `scp` and verify using `wc -c`.
 

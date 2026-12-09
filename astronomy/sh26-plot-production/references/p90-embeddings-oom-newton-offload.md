@@ -49,7 +49,7 @@ step. Design that makes the *local* render a pure cache-hit:
 2. Local run does Dask load + selection + QuantileTransformer → writes
    scaled matrix, then tries to load embeddings from cache.
 3. Cluster (Newton): copy scaled matrix + a tiny embed script to
-   `/lustre/<user>/hermes/p90_embed/`; `sbatch` a node (~32 GB, ~1–2 h);
+   `/lustre/arm2arm/hermes/p90_embed/`; `sbatch` a node (~32 GB, ~1–2 h);
    script runs TSNE then UMAP (skip-if-cached), writes tsne.npy/umap.npy.
 4. Fetch the two .npy back to local `/tmp/p90_{tsne,umap}_<key>.npy`;
    re-run the plot locally — it hits the embedding caches and only does

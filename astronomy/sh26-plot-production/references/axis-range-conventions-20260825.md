@@ -38,7 +38,7 @@ ALL new figures):
 
 ## Fix provenance
 P108 first commit `6f173fe` (wrong ranges) → correction commit `e595fbf`
-(CMD P36 + Kiel data-driven; re-run 5.8 min on <compute-node>; vision tick-verified:
+(CMD P36 + Kiel data-driven; re-run 5.8 min on nnewl3; vision tick-verified:
 CMD x −2→8, y −5→15 inverted; Kiel data-driven; identical across 3 rows).
 Detail: `references/p108-cmd-kiel-populations-20260825.md` (its "Kiel axes"
 bullet predates the correction — this file wins).

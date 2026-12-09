@@ -1,0 +1,7 @@
+# P81 profile-only repair
+
+- Test the executed local-annulus profile accumulation before changing it. Compare `(r0, r1)` with `tuple(annuli[0])`: JSON-style annuli are lists, so tuple-to-list equality silently leaves every persisted profile zero even when receipt fits are valid.
+- Store a positive surviving profile before fit eligibility/fit-result branches. Preserve fit thresholds and scientific selections; count-threshold or failed fits must not discard valid profile arrays. Show `no surviving profile` explicitly when uncertainty clipping leaves zero stars.
+- Derive an AST-isolated P81-only runner from the pinned batch prefix and `fig_p81`, with seven needed columns, no unused second allocation, two readers and two prefetched tiles. Assert the executed AST calls no other figure. On Newton enforce nnew116, eight CPUs and 59G to avoid scheduler memory-driven CPU expansion.
+- Reuse immutable original full-cohort panel-a grids and P81b aggregates only with hash-verified original numeric receipts. Retain P81b's original `primary_receipt_sha256`; attach a separate dependency record, never replace that hash with the repaired primary's hash.
+- Before rendering, assert unchanged selections, g_tip, fits and all unaffected NPZ fields, and match reused P81b full-population and local-bin totals against the new primary. Render automatically inside the repair job only after these checks pass; leave visual approval and canonical integration separate.

@@ -6,12 +6,12 @@ built" + "derived column, blank digit on non-converged" shape is stale).
 
 ## Current full-catalog final = v220826
 
-`/lustre/<user>/ipython/SH2025/reana/final/combined/sh26_final_joined_v220826/`
+`/lustre/arm2arm/ipython/SH2025/reana/final/combined/sh26_final_joined_v220826/`
 — 402,121,784 rows, 3032 parts, **133 cols**. = v190826 (132 cols) + `SH_OUTFLAG`
 as the LAST column, `large_string`, 4-char on **ALL rows** (NaN → digit `'1'`,
 NOT blank — FA21 `fSH_OUTFLAG` verbatim, see the 4-digit definition in
 `ruwe-shoutflag-plan.md`). Built by `scripts/sh26_add_shoutflag.py` (one-part-in /
-one-part-out, 48 dask workers on <compute-node>, 2.1 min for the whole catalog). The
+one-part-out, 48 dask workers on nnewl3, 2.1 min for the whole catalog). The
 numpy→pyarrow string-trap that this build hit is fully documented in
 `memory-bounded-parquet-analysis` → `shoutflag_string_build_corruption_2026-08.md`.
 

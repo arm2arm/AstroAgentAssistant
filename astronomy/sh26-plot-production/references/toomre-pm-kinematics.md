@@ -1,107 +1,56 @@
-# Toomre PM→velocity (P82): transform, validation, data provenance
+# Proper-motion velocity transforms: contracts, audits and interpretation
 
-Class note for ANY proper-motion kinematics on the SH26 catalog (full
-U,V,W from (l,b,d,pmra,pmdec), not just RV). Hand-rolled tangent-plane
-formulas are NOT trustworthy: use exact rotation-matrix algebra and
-validate against astropy ground truth BEFORE producing a figure.
+## 1. Freeze input and executed helper contracts
 
-## The transform (`_disk_helper.py::toomre_peculiar`)
+Pin the catalogue, selection, helper source hash and velocity conventions before changing the transform. Inspect the helper body rather than trusting its docstring: a unit tangent basis `e_ra=(-sin(ra),cos(ra),0)` evaluated as `k*d*(pmra*e_ra + pmdec*e_dec)` consumes Gaia **mu_alpha-star** directly. Do not divide that input by cos(dec); that would introduce a second conversion. Raw coordinate-rate APIs such as `SphericalDifferential.d_lon` instead require `pmra/cos(dec)`.
 
-- Galactic cartesian axes ARE the Toomre basis: +x→GC = U, +y prograde = V,
-  +z→NGP = W.
-- IAU J2000 rotation hardcoded as `_R_G2I` (orthogonal to 1e-16, det=1).
-  Positions: `v_icrs = _R_G2I @ v_gal`. **Velocities: `v_gal = _R_I2G @ v_icrs`**
-  where `_R_I2G = _R_G2I.T` — using the same matrix for both is a subtle bug.
-- ICRS tangential basis: `e_ra = (-sin ra, cos ra, 0)` (per unit RA),
-  `e_dec = (-sin dec cos ra, -sin dec sin ra, cos dec)`;
-  `v_icrs = k*d*(pmra*e_ra + pmdec*e_dec)`, k = 4.74047, d in kpc, pm in mas/yr.
-- Gaia `pmra` = μ_α (already cos-dec weighted). v_r = 0 (catalog has no RV).
-- Solar/rotation subtraction (Schonrich 2010): U+=11.1, V+=Vp=12.24,
-  W+=7.25 km/s, R0=8.19 kpc, V0=239.5 km/s, near-flat curve (vc_slope=0).
-- Returns (U_pec, V_pec, W_pec) in km/s.
+Require finite sentinel-safe positions, distances, proper motions and uncertainties, and positive uncertainty denominators before applying S/N cuts. Derive each mask from the scientific selection rather than blanket-dropping finite negative measurements.
 
-## astropy 8.0.1 ground truth (working recipe)
+## 2. Trace frame algebra and units
+
+- Galactic heliocentric axes form the Toomre basis: +x toward the Galactic centre is U, +y prograde is V, +z toward the north Galactic pole is W.
+- If positions transform as `v_icrs = R_G2I @ v_gal`, velocities transform back as `v_gal = R_G2I.T @ v_icrs`. Verify orthogonality and orientation instead of applying the same matrix both ways.
+- Use the ICRS tangent basis `e_dec=(-sin(dec)*cos(ra), -sin(dec)*sin(ra), cos(dec))` alongside the unit `e_ra` above. With distance in kpc and proper motion in mas/yr, the conversion factor is approximately 4.74047 km/s.
+- Match solar-radius, rotation-curve and solar-motion conventions across geometry, analytic formula and independent reference. Apply identical subtractions to both sides of the audit; distinguish heliocentric velocities from peculiar velocities.
+- When Astropy returns a differential with native units involving distance times angular rate, convert explicitly with `.to(u.km/u.s)` rather than multiplying its raw values by another hand conversion factor.
+
+## 3. Validate independently before production
+
+First test deterministic varied coordinates, nonzero proper motions, high latitudes and near-pole cases. Use an independent Astropy frame transformation, not a rewritten copy of the helper. `SkyCoord`'s `pm_ra_cosdec` takes Gaia mu_alpha-star; representation-level `d_lon` takes raw dRA. Do not infer the PM convention from pole/equator population medians: different Galactic populations confound that comparison.
+
+A representation-based reference for heliocentric velocities is:
 
 ```python
-import numpy as np, astropy.units as u
-from astropy.coordinates import (ICRS, Galactic, SphericalRepresentation,
-    SphericalDifferential, CartesianRepresentation)
-import sh26.plots._disk_helper as H
+import numpy as np
+import astropy.units as u
+from astropy.coordinates import (
+    ICRS, Galactic, SphericalRepresentation,
+    SphericalDifferential, CartesianRepresentation,
+)
 
-def astro_uvwh(l, b, d, pmra, pmdec):
-    """Scalar ground truth: heliocentric (U,V,W) km/s from (l,b,d,pmra,pmdec)."""
-    g = Galactic(l=u.deg*l, b=u.deg*b, distance=u.kpc*d)
+def reference_heliocentric(l, b, d, pmra, pmdec, rotation_icrs_to_gal):
+    g = Galactic(l=l*u.deg, b=b*u.deg, distance=d*u.kpc)
     ic = g.transform_to(ICRS())
-    cosd = np.cos(np.deg2rad(ic.dec.deg))
     sph = SphericalRepresentation(lon=ic.ra, lat=ic.dec, distance=g.distance)
-    diff = SphericalDifferential(d_lon=(u.mas/u.yr)*(pmra/cosd),  # raw d(ra)/dt!
-                                 d_lat=(u.mas/u.yr)*pmdec,
-                                 d_distance=0*u.km/u.s)          # REQUIRED kwarg
-    c = ICRS(sph.with_differentials(diff)).represent_as(CartesianRepresentation)
-    vs = c.differentials['s']          # appears only after represent_as
-    v = np.array([vs.d_x.to(u.km/u.s).value,   # native unit kpc*mas/(rad*yr)
-                  vs.d_y.to(u.km/u.s).value,
-                  vs.d_z.to(u.km/u.s).value])
-    return H._R_I2G @ v                # = R_G2I.T @ v_icrs
+    diff = SphericalDifferential(
+        d_lon=(pmra/np.cos(ic.dec.to_value(u.rad)))*u.mas/u.yr,
+        d_lat=pmdec*u.mas/u.yr,
+        d_distance=0*u.km/u.s,
+    )
+    cart = ICRS(sph.with_differentials(diff)).represent_as(CartesianRepresentation)
+    velocity = cart.differentials['s']
+    vector = np.array([velocity.d_x.to_value(u.km/u.s),
+                       velocity.d_y.to_value(u.km/u.s),
+                       velocity.d_z.to_value(u.km/u.s)])
+    return rotation_icrs_to_gal @ vector
 ```
 
-Loop ~500 scalar stars (l∈[0,360), b∈[−85,85), d∈[0.1,15] kpc, |pm|<60).
-Expected: max|Δ| ≈ 5e-4 km/s vs `toomre_peculiar`. PASS threshold 1e-3 km/s.
+Check physical magnitudes and array shapes before interpreting a maximum discrepancy. Keep the campaign's predeclared tolerance unchanged; for the native float32 P82 audit it is 0.005 km/s. Do not loosen it to conceal a frame/sign/convention failure. Follow the deterministic tests with a bounded-memory float64 reference over **every selected production row**; sampled smoke tests are not full-catalogue verification.
 
-## Pitfalls (each cost hours)
+## 4. Preserve provenance and honest interpretation
 
-1. NGP-scalar `(l,b)→cos(dec)` formula: wrong by up to 61° (dec −60.19° vs
-   true −28.94° at the GC). Use row-3 of the exact rotation instead.
-2. Velocity needs the TRANSPOSE of the galactic→ICRS matrix (see above).
-3. `UnitSphericalRepresentation.with_differentials()` silently DROPS the
-   velocity differential (`differentials` ends up empty). Use
-   `SphericalRepresentation(lon=, lat=, distance=)` with a real distance
-   (kwargs — positional order is lon, lat, distance) +
-   `SphericalDifferential(d_lon=, d_lat=, d_distance=)`.
-4. `SphericalDifferential.d_lon` is RAW d(ra)/dt, NOT μ_α. Feed `pmra/cos(dec)`;
-   d_lat = pmdec directly.
-5. Returned `CartesianDifferential` native unit is `kpc*mas/(rad*yr)` —
-   convert with `.to(u.km/u.s)`. Do NOT multiply by a hand 4.74047 constant
-   (1 mas/yr @ 1 kpc stores value 1.0 in that unit, not 4.74).
-6. astropy 8: frame constructors take NO velocity kwargs; build frames from
-   representations carrying differentials. `.to(frame)` is gone →
-   `.transform_to(frame)`.
-7. **Referee protocol** — the "8e3 km/s FAIL" scare was 100% referee-side
-   (pitfalls 4+5), while the helper was already correct:
-   (a) compare helper vs astropy on SCALAR stars in a loop first —
-   vectorized frame paths can hide index/unit bugs;
-   (b) check |v| magnitudes on BOTH sides before trusting max|Δ|;
-   (c) use a physical threshold (1e-3 km/s), not 1e-6 — mm/s is below the
-   float floor for km/s-scale vectors.
+Bind the exact output arrays, plots and audit receipts to the executed source hashes and pinned release. Read back hashes and reconcile selected, local and displayed-window populations separately. Verify actual allocated CPU/memory limits, not only requested SLURM resources.
 
-## Validation result (2026-08-16, astropy 8.0.1, numpy 2.4.6)
+When radial velocity is set to zero, label U/V/W outputs **transverse-only velocity proxies**, not full measured 3-D space velocities or independent thin/thick/halo membership. This is a modelling choice, not evidence that the catalogue lacks RV measurements. A projected V(R) zero crossing alone is not a rotation-curve measurement; geometry, solar subtraction and selection can shape the trend.
 
-500-star scalar round-trip: max|Δ| = 4.9e-4 km/s (~0.5 m/s). Helper correct.
-
-## P82 sanity anchors (50M, converged-only)
-
-- 40,719,146 converged → 16,770,182 PM stars (41.2%). Cuts: plx SNR>5,
-  pm err<2 mas/yr, dist50<5 kpc, |Z|<3 kpc, 2≤R<15 kpc.
-- σ(W): 47.1 (|Z|~0) → 56.9 (|Z|~1) km/s; σ(U) 38→60; σ(V) 29→50.
-- ⟨V_pec⟩(R) zero-crossing at R≈7.7 kpc (just inside R0=8.19), 19 filled bins
-  spanning 3.5–13 kpc, near-linear through the crossing — that shape IS the
-  flat rotation curve; a big deviation means transform bug, not physics.
-- Warm 50M run ~13 s (foreground). Cold-cache runs can raise a transient Dask
-  `CommClosedError` (worker death) that Dask reschedules past — re-run warm,
-  then verify sidecar `n_points` == full converged count and that high-R bins
-  are populated before trusting the output.
-
-## PM data provenance
-
-- PM source on Newton: `gaiadr3/GaiaSource.float32.parq` (302 GB; pmra/pmdec +
-  errors + solved flag). Join chain (all on Newton): 50M rows → exact float64
-  (l,b) match against the 402M-row input tiles → source_id (Phase A: 99.986%)
-  → GaiaSource lookup → pmra/pmdec (Phase B).
-- PM appended as real columns, position-aligned PER DATASET (200k and 50M
-  have different row orders; only 4,246 rows overlap — no shared map).
-  `data/pm_50m.parquet` (1.8 GB, key `pos`) and `data/pm_200k.parquet` are
-  the compact fetched sidecars.
-- PM values verified exact vs AIP Gaia DB API (source_id 298895364329216:
-  pmra −12.8851903, pmdec 0.6726590, solved 31).
-- Newton pyarrow is old: `to_numpy(zero_copy=...)` kwarg unsupported —
-  use plain `.to_numpy()`.
+For P81 shared-distance populations, persisted profiles, supplemental joins and rendering interval semantics, follow [disk-profile/render QA](disk-profile-render-qa.md). Keep those population checks separate from the PM-transform audit.

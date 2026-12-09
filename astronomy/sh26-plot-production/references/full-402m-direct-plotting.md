@@ -1,9 +1,9 @@
-# Plotting the full 402M catalog (v190826) on <compute-node> — pyarrow-direct path
+# Plotting the full 402M catalog (v190826) on nnewl3 — pyarrow-direct path
 
 Validated 2026-08-21. P01 (CMD) rendered on the full 402,121,784-row
 catalog in **214 s total** (read 11.8 s + hexbin 79.7 s), 7 columns
 pushed, 327,477,457 converged, 322,771,318 plotted (finite phot).
-Peak RAM ~15 GB on <compute-node> (754 GB node) — trivial.
+Peak RAM ~15 GB on nnewl3 (754 GB node) — trivial.
 
 ## Why the CLI/Dask path FAILS on 402M (2026-08-21)
 
@@ -37,7 +37,7 @@ loader is the working path for individual plots.)
 
 ## The runner (generic, any plot id)
 
-`/tmp/run_p_direct.py <plot_id>` was deployed on <compute-node> (2026-08-21);
+`/tmp/run_p_direct.py <plot_id>` was deployed on nnewl3 (2026-08-21);
 copy in `templates/run_p_direct.py` in this skill. It:
 - resolves the plot's columns via `registry.spec(PID)` +
   `sh26.lazy_catalog._resolve` (pushdown + MISSING always),
@@ -50,26 +50,26 @@ copy in `templates/run_p_direct.py` in this skill. It:
   `PlotContext(outdir=..., dataset=<full path>, extra={"loader":
   "pyarrow-direct", "quality_cuts": False})`.
 
-Run (on <compute-node>, nohup + log, ~2–5 min for most plots):
+Run (on nnewl3, nohup + log, ~2–5 min for most plots):
 
 ```
-nohup /lustre/<user>/SOFTWARE/conda/sh25/bin/python /tmp/run_p_direct.py 1 \
+nohup /lustre/arm2arm/SOFTWARE/conda/sh25/bin/python /tmp/run_p_direct.py 1 \
   > /tmp/p01_direct.log 2>&1 &
 ```
 
-Outputs land in `/lustre/<user>/hermes/sh26_full/figures/` (png + pdf +
+Outputs land in `/lustre/arm2arm/hermes/sh26_full/figures/` (png + pdf +
 json sidecar with `loader: pyarrow-direct` provenance).
 
-## Deploying the script over double-SSH (agent host → 144 → <compute-node>)
+## Deploying the script over double-SSH (agent host → 144 → nnewl3)
 
 Heredocs and multi-layer quoting mangle through two ssh hops (and the
 Hermes shell parser chokes on `&` in heredocs). Working pattern:
 
 ```python
 b64 = base64.b64encode(script_text.encode()).decode()
-cmd = ("ssh arm2arm@141.33.4.144 'ssh -o ConnectTimeout=8 <compute-node>.nnew "
+cmd = ("ssh arm2arm@141.33.4.144 'ssh -o ConnectTimeout=8 nnewl3.nnew "
        "\"printf %s '" + b64 + "' | base64 -d > /tmp/run_p_direct.py "
-       "&& /lustre/<user>/SOFTWARE/conda/sh25/bin/python -m py_compile "
+       "&& /lustre/arm2arm/SOFTWARE/conda/sh25/bin/python -m py_compile "
        "/tmp/run_p_direct.py && echo OK\"'")
 ```
 
@@ -82,7 +82,7 @@ is one command, no intermediate file.)
 - **Memory scales with pushed-column count × rows.** P01 (7 cols float32)
   ≈ 12 GB frame + derive temporaries ≈ 20 GB peak. 10+ column plots
   (P43–P50 style with Δ columns) can hit 30–40 GB — still fine on
-  <compute-node>, still avoid the Dask CLI. For multi-panel plots that need
+  nnewl3, still avoid the Dask CLI. For multi-panel plots that need
   several column sets, read in one pass (union of columns) and slice.
 - **Hexbin cost scales with rows.** P01 at gridsize 300 = ~80 s for
   320M points. If a plot is slow, drop `gridsize` via

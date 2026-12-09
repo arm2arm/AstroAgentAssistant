@@ -1,33 +1,33 @@
-# Full-catalog plot runs on <compute-node>, driven from the agent host (2026-08-25, verified)
+# Full-catalog plot runs on nnewl3, driven from the agent host (2026-08-25, verified)
 
 Ran P01–P04 on the full 402M v220826 catalog (~3 min/plot, all rc=0) using a
 disposable git worktree + tmux. This is the repeatable recipe when the user
 asks for full-catalog figures but the agent must not disturb the user's
-working repo on <compute-node>.
+working repo on nnewl3.
 
 ## Topology (agent host has no route to 192.168.111.x)
 
 ```
-agent --ssh--> arm2arm@141.33.4.144 (Newton) --ssh--> <compute-node>.nnew
+agent --ssh--> arm2arm@141.33.4.144 (Newton) --ssh--> nnewl3.nnew
 ```
-- Every command: `ssh arm2arm@141.33.4.144 "ssh <compute-node>.nnew '<cmd>'"`
+- Every command: `ssh arm2arm@141.33.4.144 "ssh nnewl3.nnew '<cmd>'"`
 - File transfer is **two hops with Newton as relay** (no ProxyJump/`scp -3`
-  between agent and <compute-node>):
-  `cat script | ssh newton "cat > /tmp/s && scp -q /tmp/s <compute-node>.nnew:/tmp/s"`
+  between agent and nnewl3):
+  `cat script | ssh newton "cat > /tmp/s && scp -q /tmp/s nnewl3.nnew:/tmp/s"`
 - **Always md5-verify the script at every hop** (this caught a stale-script
   rerun failure).
 
-## Environment on <compute-node>
+## Environment on nnewl3
 
-- **Python env: `/lustre/<user>/SOFTWARE/conda/sh25/bin/python3`**
+- **Python env: `/lustre/arm2arm/SOFTWARE/conda/sh25/bin/python3`**
   (dask 2026.7.1, matplotlib, pyarrow, yaml — the FULL plotting stack).
   The `sh26` conda env has NO matplotlib; `tf2obj` either. Probe with:
   `$p -c "import matplotlib, dask.dataframe, pyarrow, yaml"` per env.
-- User repo `/lustre/<user>/hermes/SH26` sits on an OLDER commit with
-  uncommitted notebook work — **do not git-reset or stash it**. <compute-node> CAN
-  reach the private GitLab remote (`git ls-remote git@gitlab.aip.de:<user>/SH26.git` works), so:
+- User repo `/lustre/arm2arm/hermes/SH26` sits on an OLDER commit with
+  uncommitted notebook work — **do not git-reset or stash it**. nnewl3 CAN
+  reach the private GitLab remote (`git ls-remote git@gitlab.aip.de:akhalatyan/SH26.git` works), so:
   ```
-  cd /lustre/<user>/hermes/SH26
+  cd /lustre/arm2arm/hermes/SH26
   git fetch origin sh26.plots.v0.2.0
   git worktree add /tmp/sh26_run_v020 <tag-SHA>   # worktree add by NAME fails; use SHA
   ```
@@ -39,7 +39,7 @@ agent --ssh--> arm2arm@141.33.4.144 (Newton) --ssh--> <compute-node>.nnew
 - Write the launcher LOCALLY, `bash -n` it, transfer (two-hop + md5),
   run under **tmux** (`tmux new-session -d -s sh26rN "bash /tmp/script.sh"`)
   so SSH disconnects can't kill it (Linger=no on this box — see
-  <compute-node>-long-job-launch-20260825.md).
+  nnewl3-long-job-launch-20260825.md).
 - **Bash pitfall (hit twice):** plot ids like `01` in a heredoc-embedded
   Python become `PID = 01` → SyntaxError (octal). Compute
   `local PIDNUM=$((10#$PID))` in bash and interpolate `$PIDNUM`.
@@ -63,7 +63,7 @@ agent --ssh--> arm2arm@141.33.4.144 (Newton) --ssh--> <compute-node>.nnew
 ## Retrieving artifacts
 
 ```
-ssh newton "scp -q <compute-node>.nnew:<out>/sh26_p0[1-4]_*.png /tmp/"   # on Newton
+ssh newton "scp -q nnewl3.nnew:<out>/sh26_p0[1-4]_*.png /tmp/"   # on Newton
 scp -q arm2arm@141.33.4.144:/tmp/sh26_p0*.png /tmp/local_dir/   # to agent host
 ```
 Then deliver via `MEDIA:/local/path` (Telegram). Sidecar JSONs travel the

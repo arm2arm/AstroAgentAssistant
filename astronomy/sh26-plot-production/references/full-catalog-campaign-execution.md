@@ -1,11 +1,11 @@
 # Full-402M Campaign Execution (pyarrow-direct batch + monitor)
 
 Session 2026-08-21. How to run single plots AND 10–80-plot campaigns on the
-full 402M catalog on <compute-node>, reliably, with auto-completion delivery.
+full 402M catalog on nnewl3, reliably, with auto-completion delivery.
 
 ## Verified data facts (sh26_final_joined_v190826)
 
-- Path: `/lustre/<user>/ipython/SH2025/reana/final/combined/sh26_final_joined_v190826`
+- Path: `/lustre/arm2arm/ipython/SH2025/reana/final/combined/sh26_final_joined_v190826`
 - **402,121,784 rows × 132 cols, 197 GB, 3032 parts, all float32**
 - **INCLUDES pmra/pmdec/pmra_error/pmdec_error** (4 PM cols) — the old plan's
   "P82/P90–P93 blocked on 402M PM join" is STALE. P82 runs on the full set.
@@ -23,14 +23,14 @@ full 402M catalog on <compute-node>, reliably, with auto-completion delivery.
 table architecture (doc/full_catalog_plan.md) is the proper long-term fix;
 until it lands, use the direct loader below — it is proven for the cheap campaign.
 
-## The direct loader (proven template, on <compute-node> at /tmp/run_p_direct.py)
+## The direct loader (proven template, on nnewl3 at /tmp/run_p_direct.py)
 
 ```python
 import sys, time, importlib
 from pathlib import Path
-sys.path.insert(0, "/lustre/<user>/hermes/SH26/src")
-DATA  = "/lustre/<user>/ipython/SH2025/reana/final/combined/sh26_final_joined_v190826"
-OUTDIR = "/lustre/<user>/hermes/sh26_full/figures"
+sys.path.insert(0, "/lustre/arm2arm/hermes/SH26/src")
+DATA  = "/lustre/arm2arm/ipython/SH2025/reana/final/combined/sh26_final_joined_v190826"
+OUTDIR = "/lustre/arm2arm/hermes/sh26_full/figures"
 PID = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 from sh26.registry import registry
 spec, make_fn = registry.spec(PID), registry.make_fn(PID)
@@ -56,7 +56,7 @@ P03/P05 (C-hexbin) ~5–6 min, P01 (derived + big) ~3.5 min.
 ```bash
 for p in <ids>; do
   echo "########## P$p ##########  $(date +%H:%M:%S)"
-  timeout -k 60 3600 /lustre/<user>/SOFTWARE/conda/sh25/bin/python \
+  timeout -k 60 3600 /lustre/arm2arm/SOFTWARE/conda/sh25/bin/python \
       /tmp/run_p_direct.py $p > /tmp/cheap_p$p.log 2>&1
   rc=$?; echo "P$p rc=$rc  $(date +%H:%M:%S)"
   [ $rc -ne 0 ] && echo "P$p rc=$rc" >> /tmp/cheap_failures.txt
@@ -69,25 +69,25 @@ Launch: `nohup bash /tmp/run_cheap.sh > /tmp/cheap_run.log 2>&1 &`
 ## Quoting pitfalls (hit twice, cost real time)
 
 - **NEVER build the loop script via `printf %s <b64> | base64 -d` or heredoc
-  through nested ssh** (`local ssh 144 'ssh <compute-node> ...'`): the pipe/redirect
-  lands on the WRONG hop (144, not <compute-node>) and the script silently ends up
+  through nested ssh** (`local ssh 144 'ssh nnewl3 ...'`): the pipe/redirect
+  lands on the WRONG hop (144, not nnewl3) and the script silently ends up
   with an EMPTY loop (`for p in ; do`) + no exec bit → "Permission denied" or
   a no-op. The sed-substitution variant also expanded `$ids_line` to nothing.
 - **Working transfer: write the file LOCALLY with the final content
-  (Python f-string), then `scp local→141.33.4.144→<compute-node>.nnew`** (two hops),
+  (Python f-string), then `scp local→141.33.4.144→nnewl3.nnew`** (two hops),
   `chmod +x`, then VERIFY before launch: `bash -n`, and count the ids
   (`grep '^for p in' | wc -w` should equal n_ids + 4: `for in <ids> ; do` —
   actually 4 keyword words + n_ids). An empty loop passes `bash -n` — the
   word-count check is the real tripwire.
-- Small python snippets on <compute-node>: `python -c` with a base64-piped one-liner
+- Small python snippets on nnewl3: `python -c` with a base64-piped one-liner
   via `printf %s <b64> | base64 -d | python` works ONLY when the whole
-  pipeline is inside the INNER ssh quotes (redirect target = <compute-node>).
-- `scp` from the agent host to 144 works; scp 144→<compute-node> must run as an ssh
-  command ON 144. (Direct scp local→<compute-node> has no route.)
+  pipeline is inside the INNER ssh quotes (redirect target = nnewl3).
+- `scp` from the agent host to 144 works; scp 144→nnewl3 must run as an ssh
+  command ON 144. (Direct scp local→nnewl3 has no route.)
 
-## Deploying code to <compute-node> (repo working tree is DIRTY)
+## Deploying code to nnewl3 (repo working tree is DIRTY)
 
-<compute-node>'s `/lustre/<user>/hermes/SH26` has uncommitted local edits
+nnewl3's `/lustre/arm2arm/hermes/SH26` has uncommitted local edits
 (config/dask.yaml, worker script) → `git pull` REFUSES. Two working paths:
 1. `git fetch origin -q && git checkout <hash> -- <path>` (surgical, keeps
    dirty files) — used for context.py; then ALWAYS `python -m py_compile`
@@ -120,7 +120,7 @@ other subtasks":
   caught before 25 min of rework.
 - AFTER: programmatic per-figure check (JSON sidecar `n_points` sane vs
   expected class size; PIL non-white fraction > 0.05).
-- Combined PDF: fetch per-plot PDFs (<compute-node>→144→local via tar), merge with
+- Combined PDF: fetch per-plot PDFs (nnewl3→144→local via tar), merge with
   `pypdf` (`pip install pypdf` — agent host had no pypdf/qpdf). `gs
   -o out.pdf` WITHOUT `%d` silently keeps only the LAST file; use
   `gs -o part%d.pdf` + verify per-part pagecount, or just pypdf.

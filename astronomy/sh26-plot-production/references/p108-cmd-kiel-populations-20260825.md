@@ -49,9 +49,9 @@ populations" request.
   g/BP/RP mags, ruwe, ruwe2 (with NaN semantics — `np.full(N, np.nan)`
   then set 1.0 on the flagged fraction).
 
-## Full run (v250826, <compute-node>)
+## Full run (v250826, nnewl3)
 
-- Runner: `run_p108_direct.py` in `/lustre/<user>/tmp/sh26_p108_src/`
+- Runner: `run_p108_direct.py` in `/lustre/arm2arm/tmp/sh26_p108_src/`
   (clone of the run_p_direct pattern; SRC/OUTDIR/PID = 108), launched
   in tmux `p108`. Total **6.2 min** (read 47.9s warm; make 217.7s).
 - Sidecar: n_full 327,477,457 · n_ruwe_cut 312,364,232 (95.4%) ·

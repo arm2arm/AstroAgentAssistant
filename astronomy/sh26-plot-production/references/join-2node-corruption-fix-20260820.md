@@ -9,7 +9,7 @@ output (402M → 4.8M rows) and overwrote it. Read this file, not the old one.
 
 **Shared `--local-directory` across nodes + `disk` shuffle = silent row
 loss.** dask-worker.sh gave every node `--local-directory
-/lustre/<user>/tmp/dask-sh26`. Disk-shuffle writes per-worker shuffle parts
+/lustre/arm2arm/tmp/dask-sh26`. Disk-shuffle writes per-worker shuffle parts
 under the local dir; 48 workers on 2 nodes in ONE Lustre tree → node B's
 shuffle files clobber node A's. Every merge/groupby then loses rows with NO
 exception — every stage logs "done". Observed collapse: base 134M (expect
@@ -19,8 +19,8 @@ exception — every stage logs "done". Observed collapse: base 134M (expect
 Fix (in repo `scripts/dask-worker.sh`, commit 283e573):
 ```bash
 NODE_ID="${NODE_ID:-$(hostname -s)}"
-LOCAL_DIR="${LOCAL_DIR:-/lustre/<user>/tmp/dask-sh26/$NODE_ID}"
-export TMPDIR="${TMPDIR:-/lustre/<user>/tmp/disk-shuffle/$NODE_ID}"
+LOCAL_DIR="${LOCAL_DIR:-/lustre/arm2arm/tmp/dask-sh26/$NODE_ID}"
+export TMPDIR="${TMPDIR:-/lustre/arm2arm/tmp/disk-shuffle/$NODE_ID}"
 mkdir -p "$LOCAL_DIR" "$TMPDIR"
 # ... --local-directory "$LOCAL_DIR"
 ```
@@ -70,7 +70,7 @@ Apply this pattern to ANY multi-stage shuffle pipeline, not just SH26.
   3. wipe the stale shared scratch dir after retirement.
 - **hmemt nodes are Slurm-gated:** `ssh arm2arm@hmemtNNNN.nnew` →
   "Access denied: user ... has no active jobs on this node." Can't pkill
-  there; use the retire_workers API from <compute-node> instead. (<compute-node> is direct
+  there; use the retire_workers API from nnewl3 instead. (nnewl3 is direct
   SSH, hmemt pool is not.)
 - **papermill flag:** `-k python3` selects the kernel. `-X` does NOT exist
   (it's an nbconvert flag) — papermill errors "No such option '-X'".
@@ -82,21 +82,21 @@ Apply this pattern to ANY multi-stage shuffle pipeline, not just SH26.
 - **`python -m sh26` needs the package importable:** src-layout repo is not
   on sys.path — `pip install -e .` (once) or `PYTHONPATH=src` per command.
 - **Plot-side cluster:** the sh26 CLI builds its OWN LocalCluster from
-  `config/dask.yaml` (<compute-node> copy: 24×4 threads × 30GB, spill on Lustre,
+  `config/dask.yaml` (nnewl3 copy: 24×4 threads × 30GB, spill on Lustre,
   dashboard :8787) — it does NOT attach to the join's external cluster.
   The join scheduler also wants :8787 → kill the join cluster before a
   dashboard-enabled plot run.
-- **<compute-node> root is a 378G tmpfs** (carried over): `df -h /` before any
+- **nnewl3 root is a 378G tmpfs** (carried over): `df -h /` before any
   temp-heavy job; partd disk-shuffle temp must be redirected
   (`temporary_directory` config in the notebook cluster cell →
-  /lustre/<user>/tmp/disk-shuffle) — observed 348G /tmp fillup from this.
+  /lustre/arm2arm/tmp/disk-shuffle) — observed 348G /tmp fillup from this.
 
 ## Verified re-run state (2026-08-20 21:00 UTC)
 
 Corrupted output quarantined (`..._CORRUPT_4.8M`). Clean papermill run
-launched single-node (24 workers, all <compute-node>, per-node local dir — verified
+launched single-node (24 workers, all nnewl3, per-node local dir — verified
 via scheduler_info), Stage 0 rebuilding caches; first money check:
 `row check: expect=402,038,986 on_disk=402,038,986` at Stage 1.
-Monitor: `tail -2 /lustre/<user>/hermes/SH26/join_run.log`,
+Monitor: `tail -2 /lustre/arm2arm/hermes/SH26/join_run.log`,
 `tmux capture-pane -t wk1 -p | tail`,
-`grep -E "row check|STAGE" /lustre/<user>/hermes/SH26/join_run.log`.
+`grep -E "row check|STAGE" /lustre/arm2arm/hermes/SH26/join_run.log`.

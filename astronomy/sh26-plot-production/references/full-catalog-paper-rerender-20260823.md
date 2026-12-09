@@ -21,17 +21,17 @@ Every `paper/figures/*.json` sidecar carries the render vintage:
 - `scripts/run_plot_full.py <id>`: pyarrow-direct per-plot process.
   Reads union of pushed columns via `pyarrow.dataset(...).to_table`,
   applies `MISSING==False`, `_derive`s, calls `make_fn(pdf, ctx)`.
-  Typical timing on <compute-node> (96c exclusive): read 402M rows 12–30 s;
+  Typical timing on nnewl3 (96c exclusive): read 402M rows 12–30 s;
   most plots finish 60–160 s total; expensive ones (P72 ML dashboard)
   take minutes. Peak RAM ~10–20 GB per process.
 - `scripts/launch_paper_full.sh <wave_file>`: bash launcher, MAXPAR=4
   concurrent processes, one log per plot in `<out>/logs/pNN.log`.
   Waves: `wave1_ids.txt` (53 plots), `wave2_ids.txt` (26).
 - Deploy route: tar src+scripts → scp to Newton (141.33.4.144) →
-  nested ssh to <compute-node>.nnew → untar under `/lustre/<user>/tmp/paper_full`
-  (never touch `/lustre/<user>/hermes/SH26`). Nested-ssh nohup rule:
+  nested ssh to nnewl3.nnew → untar under `/lustre/arm2arm/tmp/paper_full`
+  (never touch `/lustre/arm2arm/hermes/SH26`). Nested-ssh nohup rule:
   write script to /tmp, then
-  `ssh <compute-node> 'nohup bash /tmp/x.sh >log 2>&1 </dev/null &'`.
+  `ssh nnewl3 'nohup bash /tmp/x.sh >log 2>&1 </dev/null &'`.
 - Monitor loop (agent-side background): poll every 4 min counting
   `*.json` in the outdir vs expected total; stop when count reached.
 

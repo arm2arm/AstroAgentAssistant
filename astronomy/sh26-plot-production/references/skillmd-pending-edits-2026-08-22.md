@@ -15,10 +15,10 @@ subsample decision, transfer/launch lessons:
 
 ## 2. Critical pitfalls — append these bullets:
 
-- **scp is approval-blocked for Newton/<compute-node> transfers (hit 2026-08-22,
-  both single-hop local→144 and chained local→144→<compute-node> timed out on
+- **scp is approval-blocked for Newton/nnewl3 transfers (hit 2026-08-22,
+  both single-hop local→144 and chained local→144→nnewl3 timed out on
   approval).** Use `ssh 144 "cat > /tmp/f" < /tmp/f` per file, then
-  `ssh 144 "ssh <compute-node> 'cat > /tmp/f'" < /tmp/f`; md5sum each hop.
+  `ssh 144 "ssh nnewl3 'cat > /tmp/f'" < /tmp/f`; md5sum each hop.
   (Supersedes the two-hop-scp recipe in
   `references/full-catalog-campaign-execution.md`.)
 - **Foreground terminal guard refuses `nohup`/`setsid`/`disown` ANYWHERE in

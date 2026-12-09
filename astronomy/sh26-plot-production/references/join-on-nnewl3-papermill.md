@@ -1,4 +1,4 @@
-# Running the SH26 catalog join on <compute-node> (papermill) — 2026-08-19
+# Running the SH26 catalog join on nnewl3 (papermill) — 2026-08-19
 
 Context: user wanted to re-run the catalog join themselves on the reserved
 node. Two papermill wrappers were committed to the repo (`/home/hermes/
@@ -21,22 +21,22 @@ projects/SH26`, branch main, ~b593bb5) plus the original kept as reference:
    grep 8786` is empty (verified 2026-08-19) — nothing listens, and the stale
    STOPPED scheduler PIDs from the 2026-08-18 plan are gone; node idle
    (load 0.00, ~742 GB free). Re-check before scheduling (shared node).
-   Use a LOCAL cluster on <compute-node> instead:
+   Use a LOCAL cluster on nnewl3 instead:
    ```python
    from dask.distributed import Client
    client = Client(n_workers=24, threads_per_worker=4, memory_limit="24GB",
                    dashboard_address=":8787", local_directory="/tmp/dask-sh26")
    # 24×4 procs / 576 GB — fits the 96-core / ~754 GB node.
    ```
-   Dashboard forward (<compute-node> → Newton): `ssh -L 8787:localhost:8787
-   -J arm2arm@141.33.4.144 <compute-node>.nnew` → http://localhost:8787
+   Dashboard forward (nnewl3 → Newton): `ssh -L 8787:localhost:8787
+   -J arm2arm@141.33.4.144 nnewl3.nnew` → http://localhost:8787
 
 2. **Two-root relative paths.** The original notebook's cwd was
    `SH2025/reana/`, so `final/...` resolved to `SH2025/reana/final/...` but
    `../IN_SH_2021_RERUN` and `../gaiadr3` resolved to `SH2025/...`. A single
    `workdir` root gets both wrong. Split into two params:
-   - `root25  = /lustre/<user>/ipython/SH2025`
-   - `workdir = /lustre/<user>/ipython/SH2025/reana`
+   - `root25  = /lustre/arm2arm/ipython/SH2025`
+   - `workdir = /lustre/arm2arm/ipython/SH2025/reana`
    and prefix each path with the correct root:
    | input | root | path under root |
    |---|---|---|
@@ -50,15 +50,15 @@ projects/SH26`, branch main, ~b593bb5) plus the original kept as reference:
    | W25 | root25 | gaiadr3/weiler25_distances_small.parq |
    | output `sh26_phase2` (+`__tmp_base/dups/enriched`) | workdir | final/combined/... |
 
-## Run commands (on <compute-node>, in tmux — hours)
+## Run commands (on nnewl3, in tmux — hours)
 
 ```bash
-ssh arm2arm@141.33.4.144 && ssh <compute-node>.nnew
-mkdir -p /lustre/<user>/hermes/SH26 && cd /lustre/<user>/hermes/SH26
-git clone git@gitlab.aip.de:<user>/SH26.git . 2>/dev/null || git pull
+ssh arm2arm@141.33.4.144 && ssh nnewl3.nnew
+mkdir -p /lustre/arm2arm/hermes/SH26 && cd /lustre/arm2arm/hermes/SH26
+git clone git@gitlab.aip.de:akhalatyan/SH26.git . 2>/dev/null || git pull
 cd notebooks
 tmux new -s join
-/lustre/<user>/SOFTWARE/conda/sh25/bin/python3 -m papermill \
+/lustre/arm2arm/SOFTWARE/conda/sh25/bin/python3 -m papermill \
   sh2026_join_papermill.ipynb sh2026_join_out.ipynb --no-prompt
 ```
 

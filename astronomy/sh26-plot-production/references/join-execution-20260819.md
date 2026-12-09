@@ -1,8 +1,8 @@
 # v190826 join run: fixes, monitoring, dashboard — 2026-08-19
 
-Execution record for the sh2026_join_papermill.ipynb re-run on <compute-node>
+Execution record for the sh2026_join_papermill.ipynb re-run on nnewl3
 (see join-v190826-pm-float32.md for PM/float32 changes, and
-join-on-<compute-node>-papermill.md for setup). Commit chain: 30b8d3c → 0d820bb →
+join-on-nnewl3-papermill.md for setup). Commit chain: 30b8d3c → 0d820bb →
 150514b.
 
 ## Three fixes between first launch and successful re-run
@@ -12,12 +12,12 @@ join-on-<compute-node>-papermill.md for setup). Commit chain: 30b8d3c → 0d820b
    failed at the pre-flight assert on exactly this (good — pre-flight did its
    job before any compute).
 2. **p2p spill disk** (`150514b`, user-directed: "the spill disk must be in
-   /lustre/<user>/tmp"): <compute-node> `/tmp` is a **378 GB tmpfs (RAM-backed)**.
+   /lustre/arm2arm/tmp"): nnewl3 `/tmp` is a **378 GB tmpfs (RAM-backed)**.
    A+B merge + 5 × `set_index(shuffle="p2p")` over 402M rows staged **185 GB**
    of p2p shuffle shards there → `P2POutOfDiskError` (ENOSPC) mid-run while
    351 GB RAM sat free. NOT a RAM problem: Dask p2p always stages shuffle
    shards through the worker scratch dir (`local_directory`). Fix:
-   `local_dir = "/lustre/<user>/tmp/dask-sh26"` (1.6 PB free) + `rm -rf`
+   `local_dir = "/lustre/arm2arm/tmp/dask-sh26"` (1.6 PB free) + `rm -rf`
    the stale tmpfs scratch before relaunch. Cost: slower than tmpfs;
    benefit: no ENOSPC and ~185 GB of RAM no longer consumed by tmpfs
    buffering. Observed peak scratch on Lustre: **1.6 TB**, reclaimed to
@@ -48,12 +48,12 @@ join-on-<compute-node>-papermill.md for setup). Commit chain: 30b8d3c → 0d820b
 
 Local `Client(...)` auto-assigns a scheduler port EACH run (41129, 43243, …)
 and binds 0.0.0.0 — a `dashboard_address=":8787"` setting did NOT stick.
-Discover on <compute-node>: `ss -ltnp | grep 0.0.0.0 | grep <kernel_pid>` → take the
+Discover on nnewl3: `ss -ltnp | grep 0.0.0.0 | grep <kernel_pid>` → take the
 non-127.0.0.1 entry. From a workstation (no route to the newton21 subnet —
-tunnel through <compute-node>'s cluster IP):
+tunnel through nnewl3's cluster IP):
 
 ```bash
-ssh -L <port>:192.168.111.203:<port> -J arm2arm@141.33.4.144 <compute-node>.nnew
+ssh -L <port>:192.168.111.203:<port> -J arm2arm@141.33.4.144 nnewl3.nnew
 # → http://localhost:<port>/status
 ```
 
